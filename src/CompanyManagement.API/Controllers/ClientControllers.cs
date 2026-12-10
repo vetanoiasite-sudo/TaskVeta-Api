@@ -229,45 +229,63 @@ public class PortalController(ITicketService tickets, IProjectService projects, 
 [Route("api/templates")]
 public class TemplatesController(ITemplateService templates) : ControllerBase
 {
+    /// <summary>Largest request: several files of the biggest kind in one upload.</summary>
+    private const long MaxRequestBytes = 4 * AttachmentRules.MaxBytes + 256 * 1024;
+
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<TemplateDto>>> Get(CancellationToken ct) => Ok(await templates.GetAllAsync(ct));
 
+    /// <summary>Create a template from one or more files (multipart field <c>files</c>, repeated; <c>file</c> is accepted too).</summary>
     [HttpPost]
-    [RequestSizeLimit(AttachmentRules.MaxBytes + 64 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = AttachmentRules.MaxBytes + 64 * 1024)]
-    public async Task<ActionResult<TemplateDto>> Upload(IFormFile file, [FromForm] string? title, [FromForm] string? description,
+    [RequestSizeLimit(MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
+    public async Task<ActionResult<TemplateDto>> Create([FromForm] string? title, [FromForm] string? description,
         [FromForm] ProjectDocumentCategory category = ProjectDocumentCategory.Other, CancellationToken ct = default)
     {
-        if (file is null || file.Length == 0) throw new BadRequestException("No file was uploaded.");
-        await using var stream = file.OpenReadStream();
-        return Ok(await templates.UploadAsync(title, description, category, file.FileName, file.ContentType, file.Length, stream, ct));
+        var uploads = await UploadsAsync(ct);
+        try { return Ok(await templates.CreateAsync(title, description, category, uploads, ct)); }
+        finally { foreach (var u in uploads) await u.Content.DisposeAsync(); }
     }
 
     [HttpPut("{id:int}")]
     public async Task<ActionResult<TemplateDto>> Update(int id, UpdateTemplateRequest request, CancellationToken ct) =>
         Ok(await templates.UpdateAsync(id, request, ct));
 
-    [HttpPut("{id:int}/file")]
-    [RequestSizeLimit(AttachmentRules.MaxBytes + 64 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = AttachmentRules.MaxBytes + 64 * 1024)]
-    public async Task<ActionResult<TemplateDto>> ReplaceFile(int id, IFormFile file, CancellationToken ct)
+    /// <summary>Add one or more files to a template.</summary>
+    [HttpPost("{id:int}/files")]
+    [RequestSizeLimit(MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
+    public async Task<ActionResult<TemplateDto>> AddFiles(int id, CancellationToken ct)
     {
-        if (file is null || file.Length == 0) throw new BadRequestException("No file was uploaded.");
-        await using var stream = file.OpenReadStream();
-        return Ok(await templates.ReplaceFileAsync(id, file.FileName, file.ContentType, file.Length, stream, ct));
+        var uploads = await UploadsAsync(ct);
+        try { return Ok(await templates.AddFilesAsync(id, uploads, ct)); }
+        finally { foreach (var u in uploads) await u.Content.DisposeAsync(); }
     }
 
-    [HttpGet("{id:int}/file")]
-    public async Task<IActionResult> Download(int id, [FromQuery] bool inline = false, CancellationToken ct = default)
+    [HttpGet("{id:int}/files/{fileId:int}")]
+    public async Task<IActionResult> Download(int id, int fileId, [FromQuery] bool inline = false, CancellationToken ct = default)
     {
-        var (template, content) = await templates.OpenAsync(id, ct);
-        return FileResults.Serve(this, template.FileName, template.ContentType, content, inline);
+        var (file, content) = await templates.OpenFileAsync(id, fileId, ct);
+        return FileResults.Serve(this, file.FileName, file.ContentType, content, inline);
     }
+
+    [HttpDelete("{id:int}/files/{fileId:int}")]
+    public async Task<ActionResult<TemplateDto>> DeleteFile(int id, int fileId, CancellationToken ct) =>
+        Ok(await templates.DeleteFileAsync(id, fileId, ct));
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         await templates.DeleteAsync(id, ct);
         return NoContent();
+    }
+
+    private async Task<List<TemplateUpload>> UploadsAsync(CancellationToken ct)
+    {
+        if (!Request.HasFormContentType) throw new BadRequestException("No file was uploaded.");
+        var form = await Request.ReadFormAsync(ct);
+        var files = form.Files.Where(f => f.Length > 0).ToList();
+        if (files.Count == 0) throw new BadRequestException("No file was uploaded.");
+        return files.Select(f => new TemplateUpload(f.FileName, f.ContentType, f.Length, f.OpenReadStream())).ToList();
     }
 }

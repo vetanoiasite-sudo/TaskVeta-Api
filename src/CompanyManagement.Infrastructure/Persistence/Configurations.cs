@@ -563,11 +563,22 @@ public class CompanyTemplateConfiguration : IEntityTypeConfiguration<CompanyTemp
         b.ToTable("CompanyTemplates");
         b.Property(t => t.Title).HasMaxLength(200).IsRequired();
         b.Property(t => t.Description).HasMaxLength(1000);
-        b.Property(t => t.FileName).HasMaxLength(255).IsRequired();
-        b.Property(t => t.StoredFileName).HasMaxLength(100).IsRequired();
-        b.Property(t => t.ContentType).HasMaxLength(150).IsRequired();
-        b.HasIndex(t => t.StoredFileName).IsUnique();
         b.HasIndex(t => t.Category);
         b.HasOne(t => t.UploadedBy).WithMany().HasForeignKey(t => t.UploadedByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class CompanyTemplateFileConfiguration : IEntityTypeConfiguration<CompanyTemplateFile>
+{
+    public void Configure(EntityTypeBuilder<CompanyTemplateFile> b)
+    {
+        b.ToTable("CompanyTemplateFiles");
+        b.Property(f => f.FileName).HasMaxLength(255).IsRequired();
+        b.Property(f => f.StoredFileName).HasMaxLength(100).IsRequired();
+        b.Property(f => f.ContentType).HasMaxLength(150).IsRequired();
+        b.HasIndex(f => f.StoredFileName).IsUnique();
+        b.HasIndex(f => f.TemplateId);
+        b.HasOne(f => f.Template).WithMany(t => t.Files).HasForeignKey(f => f.TemplateId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(f => f.UploadedBy).WithMany().HasForeignKey(f => f.UploadedByUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }

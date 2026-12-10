@@ -45,6 +45,7 @@ public interface IApplicationDbContext
     DbSet<TicketMessage> TicketMessages { get; }
     DbSet<TicketAttachment> TicketAttachments { get; }
     DbSet<CompanyTemplate> CompanyTemplates { get; }
+    DbSet<CompanyTemplateFile> CompanyTemplateFiles { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> action, CancellationToken cancellationToken = default);

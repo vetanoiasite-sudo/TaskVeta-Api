@@ -108,13 +108,25 @@ public class TicketAttachment : BaseEntity
     public ApplicationUser UploadedBy { get; set; } = null!;
 }
 
-/// <summary>A company template (BR, discovery, design, test plan…) that people download to start a project document.</summary>
+/// <summary>A company template (BR, discovery, design, test plan…) that people download to start a project document. Holds one or more files.</summary>
 public class CompanyTemplate : BaseEntity
 {
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public ProjectDocumentCategory Category { get; set; } = ProjectDocumentCategory.Other;
+    /// <summary>Who created the template.</summary>
+    public int UploadedByUserId { get; set; }
+    public ApplicationUser UploadedBy { get; set; } = null!;
+    public ICollection<CompanyTemplateFile> Files { get; set; } = new List<CompanyTemplateFile>();
+}
+
+/// <summary>One file of a <see cref="CompanyTemplate"/>.</summary>
+public class CompanyTemplateFile : BaseEntity
+{
+    public int TemplateId { get; set; }
+    public CompanyTemplate Template { get; set; } = null!;
     public string FileName { get; set; } = string.Empty;
+    /// <summary>Random server-side name; files are stored outside the web root.</summary>
     public string StoredFileName { get; set; } = string.Empty;
     public string ContentType { get; set; } = "application/octet-stream";
     public long SizeBytes { get; set; }

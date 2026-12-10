@@ -43,6 +43,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider t
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
     public DbSet<TicketAttachment> TicketAttachments => Set<TicketAttachment>();
     public DbSet<CompanyTemplate> CompanyTemplates => Set<CompanyTemplate>();
+    public DbSet<CompanyTemplateFile> CompanyTemplateFiles => Set<CompanyTemplateFile>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

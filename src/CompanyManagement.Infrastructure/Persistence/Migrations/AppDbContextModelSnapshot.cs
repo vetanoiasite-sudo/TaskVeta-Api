@@ -549,30 +549,12 @@ namespace CompanyManagement.Infrastructure.Persistence.Migrations
                     b.Property<int>("Category")
                         .HasColumnType("integer");
 
-                    b.Property<string>("ContentType")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
-
-                    b.Property<string>("FileName")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)");
-
-                    b.Property<long>("SizeBytes")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("StoredFileName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -589,12 +571,59 @@ namespace CompanyManagement.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Category");
 
-                    b.HasIndex("StoredFileName")
-                        .IsUnique();
-
                     b.HasIndex("UploadedByUserId");
 
                     b.ToTable("CompanyTemplates", (string)null);
+                });
+
+            modelBuilder.Entity("CompanyManagement.Domain.Entities.CompanyTemplateFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UploadedByUserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StoredFileName")
+                        .IsUnique();
+
+                    b.HasIndex("TemplateId");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.ToTable("CompanyTemplateFiles", (string)null);
                 });
 
             modelBuilder.Entity("CompanyManagement.Domain.Entities.Department", b =>
@@ -2187,6 +2216,25 @@ namespace CompanyManagement.Infrastructure.Persistence.Migrations
                     b.Navigation("UploadedBy");
                 });
 
+            modelBuilder.Entity("CompanyManagement.Domain.Entities.CompanyTemplateFile", b =>
+                {
+                    b.HasOne("CompanyManagement.Domain.Entities.CompanyTemplate", "Template")
+                        .WithMany("Files")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CompanyManagement.Domain.Entities.ApplicationUser", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Template");
+
+                    b.Navigation("UploadedBy");
+                });
+
             modelBuilder.Entity("CompanyManagement.Domain.Entities.Department", b =>
                 {
                     b.HasOne("CompanyManagement.Domain.Entities.Employee", "Manager")
@@ -2719,6 +2767,11 @@ namespace CompanyManagement.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("CompanyManagement.Domain.Entities.ClientProject", b =>
                 {
                     b.Navigation("Notes");
+                });
+
+            modelBuilder.Entity("CompanyManagement.Domain.Entities.CompanyTemplate", b =>
+                {
+                    b.Navigation("Files");
                 });
 
             modelBuilder.Entity("CompanyManagement.Domain.Entities.Department", b =>
